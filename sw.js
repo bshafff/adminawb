@@ -1,4 +1,4 @@
-const CACHE_NAME = 'awb-apps-v19';
+const CACHE_NAME = 'awb-apps-v20';
 const urlsToCache = [
   './',
   './index.html',

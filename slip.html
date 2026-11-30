@@ -118,7 +118,7 @@ let workers = [];
 let parsedWorkers = []; 
 
 const DEFAULT_WORKERS = [
-  {n:'Agyl Agniya', i:'54401100323506', k:'Grower GH 1', h:'26', j:'7', m:'0', r:'0', p:'0', a:'', b:'', c:''}
+  {n:'Agyl Agniya', i:'54401100323506', k:'Grower GH 1', h:'26', j:'7', m:'0', r:'0', p:'0', t:'0', a:'', b:'', c:''}
 ];
 
 const $ = id => document.getElementById(id);
@@ -146,8 +146,9 @@ function calc(w) {
   const lembur = Math.round(jamLemb * tL);
   const merah = Math.round(num(w.r) * tM);
   const pot = num(w.p);
+  const tunj = num(w.t);
   
-  return { tH, tL, tM, hadir, lembur, merah, pot, total: hadir + lembur + merah - pot };
+  return { tH, tL, tM, hadir, lembur, merah, pot, tunj, total: hadir + lembur + merah + tunj - pot };
 }
 
 function fmtLembur(w) {
@@ -228,9 +229,10 @@ function drawPage() {
             </div>
           </div>
           <details style="margin-top:10px; border-top:1px solid var(--line); padding-top:8px">
-            <summary class="mute" style="font-size:12px;cursor:pointer">Tarif Khusus / Potongan</summary>
+            <summary class="mute" style="font-size:12px;cursor:pointer">Tarif Khusus / Tunjangan / Potongan</summary>
             <div class="grid" style="margin-top:8px">
               <div><label class="mute" style="font-size:11px">Upah/Hari</label><input type="number" value="${esc(w.a)}" placeholder="${getSetting('tHari')}" onchange="updateW(${idx},'a',this.value)"></div>
+              <div><label class="mute" style="font-size:11px">Tunjangan (Rp)</label><input type="number" value="${esc(w.t)}" onchange="updateW(${idx},'t',this.value)"></div>
               <div><label class="mute" style="font-size:11px">Potongan (Rp)</label><input type="number" value="${esc(w.p)}" onchange="updateW(${idx},'p',this.value)"></div>
             </div>
           </details>
@@ -326,6 +328,7 @@ async function handleExcelUpload(e) {
             a: rowStr.findIndex(c => c.includes('UPAH') && (c.includes('HARI') || c.includes('SHIFT'))),
             j: rowStr.findIndex(c => c.includes('LEMBUR') && !c.includes('NOMINAL') && !c.includes('TOTAL')),
             r: rowStr.findIndex(c => c.includes('MERAH') && !c.includes('NOMINAL') && !c.includes('TOTAL')),
+            t: rowStr.findIndex(c => c.includes('TUNJANGAN')),
             i: rowStr.findIndex(c => c.includes('REKENING') || c.includes('BRI'))
           };
           return;
@@ -365,11 +368,12 @@ async function handleExcelUpload(e) {
             if (rawUpah && rawUpah !== '0') upah = rawUpah;
           }
 
+          const tunj = colMap.t !== -1 ? (String(row[colMap.t] || '').replace(/[^0-9]/g, '') || '0') : '0';
           const hadir = rawH.replace(/[^0-9]/g, '') || '0';
 
           parsedWorkers.push({
             n: name, i: rek, k: currentCategory, h: hadir,
-            j: String(j), m: String(m), r: merah, p: '0', a: upah, b: '', c: ''
+            j: String(j), m: String(m), r: merah, p: '0', t: tunj, a: upah, b: '', c: ''
           });
         }
       });
@@ -454,7 +458,7 @@ function updateW(idx, key, val) {
 }
 
 function addWorker() {
-  workers.push({n:'', i:'', k:'Grower', h:'0', j:'0', m:'0', r:'0', p:'0', a:'', b:'', c:''});
+  workers.push({n:'', i:'', k:'Grower', h:'0', j:'0', m:'0', r:'0', p:'0', t:'0', a:'', b:'', c:''});
   saveToLocal();
   drawPage();
 }
@@ -513,6 +517,7 @@ function slipHTML(w) {
       <tr><td>Hari Kehadiran Tanggal Merah</td><td>: ${num(w.r) ? num(w.r) + ' Hari' : '-'}</td></tr>
       <tr><td>Tarif Tanggal Merah</td><td>: ${rp(c.tM)}</td></tr>
       <tr><td>Total Upah Tanggal Merah</td><td>: ${rp(c.merah)}</td></tr>
+      <tr><td>Tunjangan</td><td>: ${c.tunj ? rp(c.tunj) : '-'}</td></tr>
       <tr><td>Potongan</td><td>: ${c.pot ? rp(c.pot) : '-'}</td></tr>
       <tr class="t"><td>TOTAL DITERIMA</td><td>${rp(c.total)}</td></tr>
     </table>
