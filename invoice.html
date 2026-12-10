@@ -34,6 +34,17 @@
   .qtag{display:inline-block;padding:2px 8px;border-radius:8px;background:#e8f4ea;color:#3d6b41;font-size:11px;font-weight:600}
   .qtag.hemat{background:#fff3d6;color:#8a6a10}
   .qtag.super{background:#fde8e4;color:#a33}
+  .opt{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;margin-top:10px;cursor:pointer}
+  .opt input{margin-top:2px;accent-color:var(--wine,#8f1d21)}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .fld{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#7a6a66;font-weight:600}
+  .fld select{padding:9px 8px;border:1px solid var(--line,#e3d9d0);border-radius:9px;background:#fff;font-size:13px;color:#2a1618}
+  .mprev{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 4px}
+  .mcard{border:1px solid var(--line,#e3d9d0);border-radius:10px;overflow:hidden;background:#fff}
+  .mcard .cvwrap{background:#f1ece7;padding:6px;display:flex;justify-content:center}
+  .mcard canvas{display:block;max-width:100%;height:auto;box-shadow:0 1px 4px rgba(0,0,0,.18);background:#fff}
+  .mcard .cap{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;font-size:11px;color:#555;gap:6px}
+  .mcard .cap button{border:1px solid var(--wine,#8f1d21);background:#fff;color:var(--wine,#8f1d21);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -52,14 +63,16 @@
 <main>
   <!-- 1. UPLOAD -->
   <div class="card">
-    <b style="font-family:Fraunces,serif;color:var(--wine)">1. Upload Screenshot Invoice</b>
-    <p class="mute" style="margin:6px 0 10px;font-size:12px">Pilih semua screenshot sekaligus (bisa 30–100 file). Setelah masuk, urutannya bisa diatur.</p>
+    <b style="font-family:Fraunces,serif;color:var(--wine)">1. Upload Screenshot / PDF Invoice</b>
+    <p class="mute" style="margin:6px 0 10px;font-size:12px">Pilih gambar atau <b>PDF</b> (bisa campur). Setiap halaman PDF otomatis jadi 1 gambar. Setelah masuk, urutannya bisa diatur.</p>
     <div class="drop" id="drop">
       <div class="big">🖼️</div>
-      <div style="font-weight:600;margin-top:6px">Ketuk untuk pilih gambar</div>
+      <div style="font-weight:600;margin-top:6px">Ketuk untuk pilih gambar / PDF</div>
       <div class="mute" style="font-size:12px">atau tarik & lepas file ke sini</div>
-      <input type="file" id="file" accept="image/*" multiple hidden>
+      <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple hidden>
     </div>
+    <label class="opt"><input type="checkbox" id="optTrim" checked><span>✂️ <b>Potong margin putih otomatis</b> (untuk PDF) — halaman kosong dilewati, hanya foto yang diambil</span></label>
+    <label class="opt"><input type="checkbox" id="optAuto" checked><span>📝 <b>Langsung buat Word</b> (4 per halaman) setelah PDF selesai diproses</span></label>
     <div class="prog" id="prog" style="display:none"><i></i></div>
     <div class="mute" id="pinfo" style="font-size:12px;margin-top:6px;display:none"></div>
     <div class="mute" style="font-size:11px;margin-top:8px;line-height:1.5">
@@ -82,7 +95,7 @@
   <!-- 3. GENERATE -->
   <div class="card" id="genCard" style="display:none">
     <b style="font-family:Fraunces,serif;color:var(--wine)">3. Buat Dokumen</b>
-    <p class="mute" style="margin:6px 0 10px;font-size:12px">PDF: 1 screenshot = 1 halaman A4. Word: 4 screenshot per halaman (2×2) siap print.</p>
+    <p class="mute" style="margin:6px 0 10px;font-size:12px">PDF: 1 gambar = 1 halaman A4. Word: 4 gambar per halaman (2×2) siap print. Untuk gabung jadi gambar, lihat langkah 4.</p>
     <div id="warn" class="warn" style="display:none"></div>
     <button class="btn2 pri" id="btnPdf" onclick="makePDF()">📄 Buat PDF (1 per halaman)</button>
     <button class="btn2 sec" id="btnDoc" onclick="makeWord()">📝 Buat Word (4 per halaman)</button>
@@ -90,9 +103,36 @@
     <div class="mute" id="pinfo2" style="font-size:12px;margin-top:6px;display:none"></div>
   </div>
 
+  <!-- 4. GABUNG JADI GAMBAR -->
+  <div class="card" id="mergeCard" style="display:none">
+    <div class="row"><b style="font-family:Fraunces,serif;color:var(--wine)">4. Gabung Jadi Gambar</b><span class="mute" id="mgInfo" style="font-size:12px"></span></div>
+    <p class="mute" style="margin:6px 0 10px;font-size:12px">Gabungkan beberapa gambar menjadi satu gambar (kolase). Preview langsung tampil dan ikut berubah saat pengaturan diganti.</p>
+    <div class="frow">
+      <label class="fld">Jumlah gambar per hasil
+        <select id="mgN"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>12</option></select>
+      </label>
+      <label class="fld">Ukuran kanvas
+        <select id="mgO"><option value="p">A4 Tegak</option><option value="l">A4 Mendatar</option><option value="s">Persegi</option></select>
+      </label>
+    </div>
+    <div class="frow">
+      <label class="fld">Format file
+        <select id="mgF"><option value="jpg">JPG (ringan)</option><option value="png">PNG (tajam)</option></select>
+      </label>
+      <label class="fld">Jarak antar gambar
+        <select id="mgG"><option value="0">Rapat</option><option value="16" selected>Normal</option><option value="40">Lebar</option></select>
+      </label>
+    </div>
+    <div class="mprev" id="mgPrev"></div>
+    <button class="btn2 pri" id="btnMerge" onclick="downloadMerged()">🧩 Unduh Semua</button>
+    <div class="prog" id="prog3" style="display:none"><i></i></div>
+    <div class="mute" id="pinfo3" style="font-size:12px;margin-top:6px;display:none"></div>
+  </div>
+
   <div class="card mute" style="font-size:12px;line-height:1.6">
     <b>Catatan:</b><br>
-    • Format gambar: JPG / PNG / WEBP. (HEIC dari iPhone sebaiknya diubah dulu ke JPG.)<br>
+    • Format gambar: JPG / PNG / WEBP, atau file PDF. (HEIC dari iPhone sebaiknya diubah dulu ke JPG.)<br>
+    • PDF panjang diproses per halaman langsung di HP — file tidak diunggah ke server.<br>
     • Gambar otomatis dikecilkan & dikompres. Untuk batch besar (60+ gambar), kualitas sedikit diturunkan supaya file tidak kebesaran & HP tidak crash.<br>
     • File Word berformat <b>.docx</b> asli, bisa langsung dibuka & di-print dari Microsoft Word / WPS.<br>
     • Proses 60+ gambar bisa makan 1–3 menit. <b>Jangan tutup tab</b> selama proses berjalan.
@@ -153,6 +193,24 @@ drop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files)
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 
+function canvasToImg(cv, cfg){
+  const w0 = cv.width, h0 = cv.height;
+  const sc = Math.min(1, cfg.MAX / Math.max(w0, h0));
+  const cw = Math.max(1, Math.round(w0 * sc)), ch = Math.max(1, Math.round(h0 * sc));
+  let out = cv;
+  if (sc < 1){
+    out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    const cx = out.getContext('2d');
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, ch);
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(cv, 0, 0, cw, ch);
+  }
+  const data = out.toDataURL('image/jpeg', cfg.q);
+  if (out !== cv){ out.width = out.height = 0; }
+  if (!data || data.length < 30) throw new Error('konversi gagal');
+  return { url: data, w: cw, h: ch };
+}
+
 function readFile(file, cfg){
   return new Promise((resolve, reject) => {
     const objUrl = URL.createObjectURL(file);
@@ -178,35 +236,153 @@ function readFile(file, cfg){
   });
 }
 
+/* ============ PDF → GAMBAR (pdf.js) ============ */
+const PDFJS_VER = '3.11.174';
+async function ensurePdfJs(){
+  if (!window.pdfjsLib){
+    const urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VER + '/build/pdf.min.js'
+    ];
+    for (const u of urls){ try { await loadScript(u); if (window.pdfjsLib) break; } catch(e){} }
+    if (!window.pdfjsLib) throw new Error('Pustaka PDF reader tidak bisa dimuat. Periksa koneksi internet.');
+  }
+  if (window.pdfjsLib.GlobalWorkerOptions.workerSrc) return;
+  const wurls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.worker.min.js',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VER + '/build/pdf.worker.min.js'
+  ];
+  for (const u of wurls){
+    try {
+      const r = await fetch(u); if (!r.ok) continue;
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(await r.blob());
+      return;
+    } catch(e){}
+  }
+  throw new Error('Worker PDF tidak bisa dimuat. Periksa koneksi internet.');
+}
+
+// Cari batas konten non-putih. Return {x,y,w,h} atau null jika halaman kosong.
+function contentBounds(cv){
+  const w = cv.width, h = cv.height;
+  const d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const T = 244;
+  let top = -1, bottom = -1, left = w, right = -1;
+  for (let y = 0; y < h; y++){
+    const o = y * w * 4; let has = false;
+    for (let x = 0; x < w; x++){
+      const i = o + x * 4;
+      if (d[i] < T || d[i+1] < T || d[i+2] < T){
+        has = true; if (x < left) left = x; if (x > right) right = x;
+      }
+    }
+    if (has){ if (top < 0) top = y; bottom = y; }
+  }
+  if (top < 0) return null;
+  const bw = right - left + 1, bh = bottom - top + 1;
+  if (bw < 24 || bh < 24) return null;
+  const pad = 4;
+  const x0 = Math.max(0, left - pad), y0 = Math.max(0, top - pad);
+  return { x: x0, y: y0, w: Math.min(w, right + pad + 1) - x0, h: Math.min(h, bottom + pad + 1) - y0 };
+}
+
+async function pdfPageToImg(page, cfg, trim){
+  const v1 = page.getViewport({ scale: 1 });
+  const sc = Math.min(4, Math.max(1, (cfg.MAX * 1.5) / Math.max(v1.width, v1.height)));
+  const vp = page.getViewport({ scale: sc });
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({ canvasContext: cx, viewport: vp }).promise;
+
+  let src = cv;
+  if (trim){
+    const b = contentBounds(cv);
+    if (!b){ cv.width = cv.height = 0; return null; }   // halaman kosong
+    if (b.w < cv.width - 2 || b.h < cv.height - 2){
+      src = document.createElement('canvas'); src.width = b.w; src.height = b.h;
+      src.getContext('2d').drawImage(cv, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+    }
+  }
+  const r = canvasToImg(src, cfg);
+  if (src !== cv) src.width = src.height = 0;
+  cv.width = cv.height = 0;
+  page.cleanup();
+  return r;
+}
+
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isImg = f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name);
+
 async function addFiles(fileList){
   if (busy) return toast('Tunggu proses sebelumnya selesai…');
-  const files = [...fileList].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
-  if (!files.length) return toast('Tidak ada file gambar yang dipilih');
+  const all = [...fileList];
+  const pdfs = all.filter(isPdf);
+  const files = all.filter(f => !isPdf(f) && isImg(f));
+  if (!pdfs.length && !files.length) return toast('Tidak ada gambar / PDF yang dipilih');
 
   busy = true;
-  // Hitung config berdasarkan total akhir (existing + batch baru)
-  const cfg = getQualityConfig(imgs.length + files.length);
-  let ok = 0, fail = 0;
-  for (let i = 0; i < files.length; i++){
-    setProg('prog','pinfo', Math.round((i / files.length) * 100),
-      `Memproses ${i+1}/${files.length} (${cfg.label}) — ${files[i].name}`);
-    try {
-      const r = await readFile(files[i], cfg);
-      imgs.push({ name: files[i].name, url: r.url, w: r.w, h: r.h });
-      ok++;
-    } catch (e) { fail++; console.warn('Gagal:', files[i].name, e); }
-    await new Promise(r => setTimeout(r, 0));
+  let ok = 0, fail = 0, blank = 0, pdfOk = 0;
+  let cfg = getQualityConfig(imgs.length + files.length);
+  try {
+    // 1. buka semua PDF dulu untuk tahu total halaman
+    const docs = []; let pdfPages = 0;
+    if (pdfs.length){
+      setProg('prog','pinfo', 2, 'Memuat pustaka PDF…');
+      await ensurePdfJs();
+      for (const f of pdfs){
+        try {
+          setProg('prog','pinfo', 4, 'Membuka ' + f.name + '…');
+          const doc = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+          docs.push({ f, doc }); pdfPages += doc.numPages;
+        } catch (e){ fail++; console.warn('PDF gagal:', f.name, e); }
+      }
+    }
+    cfg = getQualityConfig(imgs.length + files.length + pdfPages);
+    const total = files.length + pdfPages; let done = 0;
+    const trim = $('optTrim').checked;
+
+    // 2. gambar biasa
+    for (const f of files){
+      setProg('prog','pinfo', Math.round((done / total) * 100), `Memproses ${done+1}/${total} (${cfg.label}) — ${f.name}`);
+      try { const r = await readFile(f, cfg); imgs.push({ name: f.name, url: r.url, w: r.w, h: r.h }); ok++; }
+      catch (e){ fail++; console.warn('Gagal:', f.name, e); }
+      done++; await new Promise(r => setTimeout(r, 0));
+    }
+    // 3. halaman PDF
+    for (const { f, doc } of docs){
+      const base = f.name.replace(/\.pdf$/i, '');
+      for (let p = 1; p <= doc.numPages; p++){
+        setProg('prog','pinfo', Math.round((done / total) * 100), `PDF ${f.name} — hal ${p}/${doc.numPages} (${cfg.label})`);
+        try {
+          const page = await doc.getPage(p);
+          const r = await pdfPageToImg(page, cfg, trim);
+          if (!r) blank++;
+          else { imgs.push({ name: base + ' - hal ' + String(p).padStart(3, '0') + '.jpg', url: r.url, w: r.w, h: r.h }); ok++; pdfOk++; }
+        } catch (e){ fail++; console.warn('Halaman gagal:', f.name, p, e); }
+        done++; await new Promise(r => setTimeout(r, 0));
+      }
+      try { doc.destroy(); } catch(e){}
+    }
+  } catch (e){
+    console.error(e);
+    alert('Gagal memproses file: ' + e.message);
+  } finally {
+    busy = false;
+    setProg('prog','pinfo', null);
+    render();
   }
-  busy = false;
-  setProg('prog','pinfo', null);
-  render();
-  toast(`${ok} gambar ditambahkan${fail ? ', ' + fail + ' gagal' : ''} (${cfg.label})`);
+  toast(`${ok} gambar ditambahkan${blank ? ', ' + blank + ' halaman kosong dilewati' : ''}${fail ? ', ' + fail + ' gagal' : ''} (${cfg.label})`);
+
+  if (pdfOk && imgs.length && $('optAuto').checked) await makeWord();
 }
 
 /* ================= LIST ================= */
 function render(){
   $('listCard').style.display = imgs.length ? 'block' : 'none';
   $('genCard').style.display  = imgs.length ? 'block' : 'none';
+  $('mergeCard').style.display = imgs.length ? 'block' : 'none';
 
   // Info ringkas
   if (imgs.length){
@@ -251,6 +427,7 @@ function render(){
     d.append(b, img, ops);
     box.appendChild(d);
   });
+  schedMerge();
 }
 function moveImg(i, dir){
   const j = i + dir;
@@ -450,6 +627,139 @@ async function makeWord(){
   } finally {
     busy = false; $('btnPdf').disabled = false; $('btnDoc').disabled = false;
     setProg('prog2','pinfo2', null);
+  }
+}
+
+/* ================= GABUNG JADI GAMBAR (KOLASE) ================= */
+const MG_SIZE = { p: [1240, 1754], l: [1754, 1240], s: [1500, 1500] };
+let mgTimer = null, mgToken = 0;
+
+function schedMerge(){ clearTimeout(mgTimer); mgTimer = setTimeout(renderMergePreview, 250); }
+function getEl(im){
+  if (!im._el) im._el = new Promise((res, rej) => {
+    const e = new Image(); e.onload = () => res(e); e.onerror = () => rej(new Error('gagal baca gambar')); e.src = im.url;
+  });
+  return im._el;
+}
+function mgCfg(){
+  const [W, H] = MG_SIZE[$('mgO').value];
+  const n = parseInt($('mgN').value, 10);
+  const gap = parseInt($('mgG').value, 10);
+  const fmt = $('mgF').value;
+  // aspek rata-rata gambar (geometric mean) → pilih grid kolom×baris paling pas
+  let lg = 0; imgs.forEach(im => lg += Math.log(im.w / im.h));
+  const avg = imgs.length ? Math.exp(lg / imgs.length) : 1;
+  let best = null;
+  for (let c = 1; c <= n; c++){
+    const r = Math.ceil(n / c);
+    const ca = (W / c) / (H / r);
+    const sc = Math.abs(Math.log(ca / avg)) + 0.2 * (c * r - n);
+    if (!best || sc < best.sc) best = { c, r, sc };
+  }
+  const groups = [];
+  for (let i = 0; i < imgs.length; i += n) groups.push(imgs.slice(i, i + n));
+  return { W, H, n, gap, fmt, cols: best.c, rows: best.r, groups };
+}
+async function drawGroup(cv, grp, cfg, s){
+  cv.width = Math.max(1, Math.round(cfg.W * s)); cv.height = Math.max(1, Math.round(cfg.H * s));
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.imageSmoothingQuality = 'high';
+  const { cols: c, rows: r } = cfg, pad = Math.round(cfg.gap * s);
+  const cw = (cv.width - pad * (c + 1)) / c, ch = (cv.height - pad * (r + 1)) / r;
+  for (let i = 0; i < grp.length; i++){
+    const row = Math.floor(i / c), col = i % c;
+    const inRow = Math.min(c, grp.length - row * c);
+    const offX = (c - inRow) * (cw + pad) / 2;          // baris terakhir diratakan ke tengah
+    const x = pad + col * (cw + pad) + offX, y = pad + row * (ch + pad);
+    const el = await getEl(grp[i]);
+    const k = Math.min(cw / el.naturalWidth, ch / el.naturalHeight);
+    const w = el.naturalWidth * k, h = el.naturalHeight * k;
+    cx.drawImage(el, x + (cw - w) / 2, y + (ch - h) / 2, w, h);
+  }
+}
+async function renderMergePreview(){
+  const box = $('mgPrev');
+  if (!imgs.length){ box.innerHTML = ''; $('mgInfo').textContent = ''; return; }
+  const my = ++mgToken;
+  const cfg = mgCfg();
+  $('mgInfo').textContent = imgs.length + ' gambar → ' + cfg.groups.length + ' hasil';
+  $('btnMerge').textContent = cfg.groups.length > 1 ? '🧩 Unduh Semua (ZIP, ' + cfg.groups.length + ' file)' : '🧩 Unduh Gambar';
+  box.innerHTML = '';
+  const ps = 320 / Math.max(cfg.W, cfg.H);
+  for (let gi = 0; gi < cfg.groups.length; gi++){
+    if (my !== mgToken) return;   // ada render yang lebih baru
+    const grp = cfg.groups[gi];
+    const card = document.createElement('div'); card.className = 'mcard';
+    const wrap = document.createElement('div'); wrap.className = 'cvwrap';
+    const cv = document.createElement('canvas'); wrap.appendChild(cv);
+    const cap = document.createElement('div'); cap.className = 'cap';
+    const first = imgs.indexOf(grp[0]) + 1, last = first + grp.length - 1;
+    const lb = document.createElement('span'); lb.textContent = '#' + (gi + 1) + ' · foto ' + (first === last ? first : first + '–' + last);
+    const bt = document.createElement('button'); bt.textContent = '⬇️'; bt.title = 'Unduh gambar ini';
+    bt.onclick = () => downloadOne(gi);
+    cap.append(lb, bt); card.append(wrap, cap); box.appendChild(card);
+    try { await drawGroup(cv, grp, cfg, ps); } catch (e){ console.warn(e); }
+    if (gi % 4 === 3) await new Promise(r => setTimeout(r, 0));
+  }
+}
+['mgN','mgO','mgG','mgF'].forEach(id => $(id).addEventListener('change', schedMerge));
+
+async function groupBlob(cfg, gi){
+  const cv = document.createElement('canvas');
+  await drawGroup(cv, cfg.groups[gi], cfg, 1);
+  const blob = await new Promise(res => cv.toBlob(res, cfg.fmt === 'png' ? 'image/png' : 'image/jpeg', 0.92));
+  cv.width = cv.height = 0;
+  if (!blob) throw new Error('gagal membuat gambar');
+  return blob;
+}
+const mgName = (gi, cfg) => 'Gabungan ' + todayStr() + ' - ' + String(gi + 1).padStart(2, '0') + '.' + (cfg.fmt === 'png' ? 'png' : 'jpg');
+
+async function downloadOne(gi){
+  if (busy) return toast('Sedang memproses…');
+  busy = true;
+  try { const cfg = mgCfg(); download(await groupBlob(cfg, gi), mgName(gi, cfg)); toast('Gambar diunduh'); }
+  catch (e){ alert('Gagal: ' + e.message); }
+  finally { busy = false; }
+}
+async function ensureJSZip(){
+  if (window.JSZip) return;
+  const urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+  ];
+  for (const u of urls){ try { await loadScript(u); if (window.JSZip) return; } catch(e){} }
+  throw new Error('Pustaka ZIP tidak bisa dimuat. Periksa koneksi internet.');
+}
+async function downloadMerged(){
+  if (busy) return toast('Sedang memproses…');
+  if (!imgs.length) return toast('Belum ada gambar');
+  busy = true; $('btnMerge').disabled = true; $('btnPdf').disabled = true; $('btnDoc').disabled = true;
+  try {
+    const cfg = mgCfg(), n = cfg.groups.length;
+    if (n === 1){
+      setProg('prog3','pinfo3', 50, 'Membuat gambar…');
+      download(await groupBlob(cfg, 0), mgName(0, cfg));
+    } else {
+      setProg('prog3','pinfo3', 2, 'Memuat pustaka ZIP…');
+      await ensureJSZip();
+      const zip = new JSZip();
+      for (let i = 0; i < n; i++){
+        setProg('prog3','pinfo3', Math.round((i / n) * 90) + 3, `Membuat gambar ${i+1}/${n} — jangan tutup tab`);
+        zip.file(mgName(i, cfg), await groupBlob(cfg, i));
+        await new Promise(r => setTimeout(r, 0));
+      }
+      setProg('prog3','pinfo3', 95, 'Mengemas ZIP…');
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+      download(blob, 'Gabungan Gambar ' + todayStr() + '.zip');
+    }
+    toast('Gambar gabungan selesai dibuat');
+  } catch (e){
+    console.error(e);
+    alert('Gagal membuat gambar gabungan: ' + e.message);
+  } finally {
+    busy = false; $('btnMerge').disabled = false; $('btnPdf').disabled = false; $('btnDoc').disabled = false;
+    setProg('prog3','pinfo3', null);
   }
 }
 
